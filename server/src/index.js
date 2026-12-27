@@ -13,7 +13,7 @@ app.use(helmet()); app.use(cors({ origin: process.env.CLIENT_ORIGIN?.split(',') 
 const defaults = {
  admin: ['*'], pradhan: ['dashboard.read','families.read','collections.read','reports.read','handover.read'],
  treasurer: ['dashboard.read','families.read','collections.read','handover.read','handover.review','ledger.read','ledger.write','ledger.reverse','reports.read'],
- granthi: ['dashboard.read','families.read','collections.read','payment.create','handover.create','handover.read'],
+ granthi: ['dashboard.read','families.read','collections.read','payment.create','payment.edit','handover.create','handover.read'],
  member: ['dashboard.read','families.read','collections.read','member.read']
 };
 async function audit(actor, action, type, id, details = {}, req) {
@@ -123,6 +123,11 @@ app.post('/api/payments',auth(),permit('payment.create'),wrap(async(req,res)=>{
  }
  required(obligation_id,'obligation_id');const owner=await query(`SELECT f.id FROM obligations o JOIN families f ON f.id=o.family_id WHERE o.id=$1 AND o.active=true`,[obligation_id]);if(!owner.rows[0])return res.status(404).json({error:'Collection row not found'});
  const q=await query(`INSERT INTO payments(obligation_id,amount,paid_at,method,note,reference,collected_by) VALUES($1,$2,COALESCE($3::timestamptz,now()),$4,$5,$6,$7) RETURNING *`,[obligation_id,n,paid_at||null,method,note||null,reference||null,req.user.id]); await audit(req.user,'payment_collected','payment',q.rows[0].id,{amount:n,obligation_id},req);res.status(201).json(q.rows[0]);
+}));
+app.patch('/api/payments/:id',auth(),permit('payment.edit'),wrap(async(req,res)=>{
+ const amount=money(req.body.amount);if(!amount)return res.status(400).json({error:'Amount must be greater than zero'});const ownOnly=req.user.role==='granthi';
+ const result=await transaction(async c=>{const current=await c.query(`SELECT id,amount FROM payments WHERE id=$1 AND status='collected' AND ($2::boolean=false OR collected_by=$3) FOR UPDATE`,[req.params.id,ownOnly,req.user.id]);if(!current.rows[0]){const e=new Error('Only unhanded payments can be edited, and Granthis can edit only their own');e.status=409;throw e;}const updated=await c.query('UPDATE payments SET amount=$1 WHERE id=$2 RETURNING *',[amount,req.params.id]);return {payment:updated.rows[0],previous_amount:current.rows[0].amount};});
+ await audit(req.user,'payment_amount_updated','payment',req.params.id,{previous_amount:result.previous_amount,amount},req);res.json(result.payment);
 }));
 app.get('/api/payments',auth(),permit('collections.read'),wrap(async(req,res)=>{const vals=[],where=[];if(req.query.month){vals.push(`${req.query.month.slice(0,7)}-01`);where.push(`cp.month=$${vals.length}::date`)}if(req.query.user){vals.push(req.query.user);where.push(`p.collected_by=$${vals.length}`)}if(req.query.method){vals.push(req.query.method);where.push(`p.method=$${vals.length}`)}if(req.user.role==='granthi'){vals.push(req.user.id);where.push(`p.collected_by=$${vals.length}`)}const fields=req.user.role==='member'?'p.id,p.amount,p.paid_at,p.method,p.status,f.name family_name,cp.month':'p.*,f.name family_name,cp.month,u.name collected_by_name';const q=await query(`SELECT ${fields} FROM payments p JOIN obligations o ON o.id=p.obligation_id JOIN families f ON f.id=o.family_id JOIN collection_periods cp ON cp.id=o.period_id JOIN users u ON u.id=p.collected_by ${where.length?'WHERE '+where.join(' AND '):''} ORDER BY p.paid_at DESC LIMIT 500`,vals);res.json(q.rows)}));
 app.get('/api/payment-history',auth(),permit('collections.read'),wrap(async(req,res)=>{

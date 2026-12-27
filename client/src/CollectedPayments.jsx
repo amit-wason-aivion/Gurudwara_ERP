@@ -6,6 +6,8 @@ const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', curre
 export default function CollectedPayments({ payments = [], user, submit, onChanged }) {
   const [payment, setPayment] = useState(null);
   const [reason, setReason] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [amount, setAmount] = useState('');
   const member = user.role === 'member';
   const reverse = async event => {
     event.preventDefault();
@@ -13,16 +15,30 @@ export default function CollectedPayments({ payments = [], user, submit, onChang
     const ok = await submit(`/payments/${payment.id}/reverse`, { reason: reason.trim() }, 'POST', 'Payment reversed');
     if (ok) { setPayment(null); setReason(''); await onChanged?.(); }
   };
+  const saveAmount = async event => {
+    event.preventDefault();
+    if (!editing) return;
+    const ok = await submit(`/payments/${editing.id}`, { amount }, 'PATCH', 'Payment amount updated');
+    if (ok) { setEditing(null); setAmount(''); await onChanged?.(); }
+  };
 
   return <>
     <div className="table-wrap"><table>
-      <thead><tr><th>Family</th><th>Received</th><th>Date</th><th>Method</th>{!member && <th>Collector</th>}{member && <th>Status</th>}{user.role === 'admin' && <th>Correction</th>}</tr></thead>
+      <thead><tr><th>Family</th><th>Received</th><th>Date</th><th>Method</th>{!member && <th>Collector</th>}{member && <th>Status</th>}{['admin', 'granthi'].includes(user.role) && <th>Actions</th>}</tr></thead>
       <tbody>{payments.map(row => <tr key={row.id}>
         <td>{row.family_name}</td><td>{money(row.amount)}</td><td>{new Date(row.paid_at).toLocaleDateString()}</td><td>{row.method}</td>
         {!member && <td>{row.collected_by_name}</td>}{member && <td>{row.status}</td>}
-        {user.role === 'admin' && <td><button className="text-btn" onClick={() => { setPayment(row); setReason(''); }}>Reverse</button></td>}
-      </tr>)}{!payments.length && <tr><td colSpan={member || user.role === 'admin' ? 5 : 5} className="empty">{member ? 'No family payments recorded for this month.' : 'No payments are waiting for handover.'}</td></tr>}</tbody>
+        {['admin', 'granthi'].includes(user.role) && <td><button className="text-btn" onClick={() => { setEditing(row); setAmount(String(row.amount)); }}>Edit amount</button>{user.role === 'admin' && <> · <button className="text-btn" onClick={() => { setPayment(row); setReason(''); }}>Reverse</button></>}</td>}
+      </tr>)}{!payments.length && <tr><td colSpan={member ? 5 : 6} className="empty">{member ? 'No family payments recorded for this month.' : 'No payments are waiting for handover.'}</td></tr>}</tbody>
     </table></div>
+    {editing && <Modal title={`Edit payment for ${editing.family_name}`} onClose={() => setEditing(null)}>
+      <p className="form-intro">Change the amount received. Only payments that have not been handed over can be edited.</p>
+      <div className="hint-box">Current amount: {money(editing.amount)} · {new Date(editing.paid_at).toLocaleDateString()}</div>
+      <form onSubmit={saveAmount}>
+        <label className="block-label">Amount received (₹)<input type="number" min="0.01" step="0.01" required value={amount} onChange={event => setAmount(event.target.value)} /></label>
+        <div className="form-actions"><button type="button" className="secondary" onClick={() => setEditing(null)}>Cancel</button><button className="primary">Save amount</button></div>
+      </form>
+    </Modal>}
     {payment && <Modal title="Reverse collected payment" onClose={() => setPayment(null)}>
       <p className="form-intro">Only collected payments that have not been handed over can be reversed. The original record stays in the audit history.</p>
       <div className="hint-box">{payment.family_name} · {money(payment.amount)} · {new Date(payment.paid_at).toLocaleDateString()}</div>
