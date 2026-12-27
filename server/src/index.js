@@ -131,16 +131,30 @@ app.post('/api/families',auth(),permit('family.write'),wrap(async(req,res)=>{
  const q=await query(`INSERT INTO families(name,contact_name,phone,email,monthly_amount,ugrahi_start_month,notes) VALUES($1,$2,$3,$4,$5,$6::date,$7) RETURNING *`,[name,contact_name||null,phone||null,email||null,amount,`${ugrahi_start_month}-01`,notes||null]); await audit(req.user,'family_created','family',q.rows[0].id,{name,monthly_amount:amount,ugrahi_start_month},req); res.status(201).json(q.rows[0]);
 }));
 app.put('/api/families/:id',auth(),permit('family.write'),wrap(async(req,res)=>{
- const {name,contact_name,phone,email,monthly_amount,ugrahi_start_month,notes,active}=req.body; required(name,'Family name'); const amount=money(monthly_amount);
+ const {name,contact_name,phone,email,monthly_amount,ugrahi_start_month,amount_effective_month,notes,active}=req.body; required(name,'Family name'); const amount=money(monthly_amount);
  if(ugrahi_start_month&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(ugrahi_start_month))){const e=new Error('Ugrahi start month must use YYYY-MM format');e.status=400;throw e;}
+ if(amount_effective_month&&!/^\d{4}-(0[1-9]|1[0-2])$/.test(String(amount_effective_month))){const e=new Error('Monthly ugrahi effective month must use YYYY-MM format');e.status=400;throw e;}
  const q=await transaction(async c=>{
+  const current=(await c.query('SELECT * FROM families WHERE id=$1 FOR UPDATE',[req.params.id])).rows[0];
+  if(!current)return {rows:[]};
+  const amountChanged=Number(current.monthly_amount)!==amount;
+  const previousStart=monthKey(current.ugrahi_start_month);
+  const requestedStart=ugrahi_start_month||previousStart;
+  const startChanged=requestedStart!==previousStart;
+  if(amountChanged&&!amount_effective_month){const e=new Error('Choose the month when the new monthly ugrahi starts');e.status=400;throw e;}
   const updated=await c.query(`UPDATE families SET name=$1,contact_name=$2,phone=$3,email=$4,monthly_amount=$5,notes=$6,active=COALESCE($7,active),ugrahi_start_month=COALESCE($8::date,ugrahi_start_month),updated_at=now() WHERE id=$9 RETURNING *`,[name,contact_name||null,phone||null,email||null,amount,notes||null,active,ugrahi_start_month?`${ugrahi_start_month}-01`:null,req.params.id]);
-  if(!updated.rows[0])return updated;
-  const family=updated.rows[0],start=monthKey(family.ugrahi_start_month),today=await c.query("SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata')::date month");
-  await c.query('UPDATE obligations o SET active=false FROM collection_periods cp WHERE cp.id=o.period_id AND o.family_id=$1 AND cp.month >= $2::date AND cp.month < $3::date',[family.id,today.rows[0].month,`${start}-01`]);
-  await c.query('UPDATE obligations o SET active=true FROM collection_periods cp WHERE cp.id=o.period_id AND o.family_id=$1 AND cp.month >= $2::date',[family.id,`${start}-01`]);
-  await c.query(`INSERT INTO obligations(period_id,family_id,expected_amount) SELECT cp.id,f.id,f.monthly_amount FROM collection_periods cp JOIN families f ON f.id=$1 WHERE f.active=true AND cp.month>=f.ugrahi_start_month ON CONFLICT(period_id,family_id) DO NOTHING`,[family.id]);
-  await rebalanceFamilyPayments(c,family.id);
+  const family=updated.rows[0],start=monthKey(family.ugrahi_start_month);
+  if(startChanged){
+   const today=await c.query("SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Kolkata')::date AS collection_month");
+   await c.query('UPDATE obligations o SET active=false FROM collection_periods cp WHERE cp.id=o.period_id AND o.family_id=$1 AND cp.month >= $2::date AND cp.month < $3::date',[family.id,today.rows[0].collection_month,`${start}-01`]);
+   await c.query('UPDATE obligations o SET active=true FROM collection_periods cp WHERE cp.id=o.period_id AND o.family_id=$1 AND cp.month >= $2::date',[family.id,`${start}-01`]);
+  }
+  if(amountChanged){
+   await ensureCollectionPeriod(c,amount_effective_month);
+   await c.query(`UPDATE obligations o SET expected_amount=$1,updated_at=now() FROM collection_periods cp WHERE cp.id=o.period_id AND o.family_id=$2 AND o.active=true AND cp.month >= $3::date`,[amount,family.id,`${amount_effective_month}-01`]);
+  }
+  if(startChanged||amountChanged)await c.query(`INSERT INTO obligations(period_id,family_id,expected_amount) SELECT cp.id,f.id,f.monthly_amount FROM collection_periods cp JOIN families f ON f.id=$1 WHERE f.active=true AND cp.month>=f.ugrahi_start_month ON CONFLICT(period_id,family_id) DO NOTHING`,[family.id]);
+  if(startChanged||amountChanged)await rebalanceFamilyPayments(c,family.id);
   return updated;
  }); if(!q.rows[0])return res.status(404).json({error:'Family not found'}); await audit(req.user,'family_updated','family',req.params.id,req.body,req); res.json(q.rows[0]);
 }));
@@ -223,6 +237,18 @@ app.patch('/api/collections/:id',auth(),permit('collection.adjust'),wrap(async(r
  const signedAdjustment=Number(adjustment); if(!Number.isFinite(signedAdjustment)||Math.round(signedAdjustment*100)!==signedAdjustment*100){const e=new Error('Adjustment must be a valid amount with at most two decimals');e.status=400;throw e;}
  const expected=money(expected_amount,'expected amount');if(expected+signedAdjustment<0){const e=new Error('Expected amount plus adjustment cannot be negative');e.status=400;throw e;}
  const q=await query('UPDATE obligations SET expected_amount=$1,adjustment=$2,adjustment_reason=$3,active=COALESCE($4,active),updated_at=now() WHERE id=$5 RETURNING *',[expected,signedAdjustment,adjustment_reason,active,req.params.id]); if(!q.rows[0])return res.status(404).json({error:'Collection row not found'}); await audit(req.user,'obligation_adjusted','obligation',req.params.id,req.body,req);res.json(q.rows[0]);
+}));
+app.post('/api/collections/:id/reconcile',auth(),permit('collection.adjust'),wrap(async(req,res)=>{
+ const result=await transaction(async c=>{
+  const obligation=(await c.query(`SELECT o.id,o.family_id,cp.month,f.name family_name FROM obligations o JOIN collection_periods cp ON cp.id=o.period_id JOIN families f ON f.id=o.family_id WHERE o.id=$1 FOR UPDATE OF o`,[req.params.id])).rows[0];
+  if(!obligation){const e=new Error('Collection row not found');e.status=404;throw e;}
+  await c.query('SELECT id FROM families WHERE id=$1 FOR UPDATE',[obligation.family_id]);
+  const before=(await c.query(`SELECT count(DISTINCT p.id)::int payment_count,COALESCE(sum(p.amount),0) receipt_total FROM payments p JOIN obligations origin ON origin.id=p.obligation_id WHERE origin.family_id=$1 AND p.status<>'reversed'`,[obligation.family_id])).rows[0];
+  await rebalanceFamilyPayments(c,obligation.family_id);
+  const after=(await c.query(`SELECT COALESCE(sum(pa.amount),0) allocated_total FROM payment_allocations pa JOIN payments p ON p.id=pa.payment_id JOIN obligations o ON o.id=pa.obligation_id WHERE o.family_id=$1 AND p.status<>'reversed'`,[obligation.family_id])).rows[0];
+  return {family_id:obligation.family_id,family_name:obligation.family_name,month:monthKey(obligation.month),payment_count:before.payment_count,receipt_total:Number(before.receipt_total),allocated_total:Number(after.allocated_total)};
+ });
+ await audit(req.user,'payments_reconciled','obligation',req.params.id,result,req);res.json(result);
 }));
 app.post('/api/payments',auth(),permit('payment.create'),wrap(async(req,res)=>{
  const {obligation_id,family_id,month,months,amount,paid_at,method='cash',note,reference}=req.body;const total=money(amount);if(!total)return res.status(400).json({error:'Amount must be greater than zero'});

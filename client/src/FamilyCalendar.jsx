@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import SearchableFamilySelect from './SearchableFamilySelect.jsx';
 
 const months = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat('en', { month: 'long' }).format(new Date(2020, index, 1)));
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -48,10 +49,7 @@ export default function FamilyCalendar({ api }) {
   return <section className="family-calendar panel">
     <div className="family-calendar-toolbar">
       <label className="family-calendar-family">Family
-        <select value={familyId} onChange={event => setFamilyId(event.target.value)} disabled={loadingFamilies || !families.length}>
-          <option value="">{loadingFamilies ? 'Loading families…' : families.length ? 'Select a family' : 'No families available'}</option>
-          {families.map(family => <option key={family.id} value={family.id}>{family.name}</option>)}
-        </select>
+        <SearchableFamilySelect families={families} value={familyId} onChange={setFamilyId} emptyLabel={loadingFamilies ? 'Loading families…' : families.length ? 'Select a family' : 'No families available'} disabled={loadingFamilies || !families.length} />
       </label>
       <div className="calendar-year">
         <button className="secondary" aria-label="Previous year" onClick={() => setYear(value => value - 1)}>‹</button>

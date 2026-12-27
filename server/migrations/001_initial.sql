@@ -6,10 +6,12 @@ CREATE TABLE IF NOT EXISTS users (
 );
 CREATE TABLE IF NOT EXISTS families (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, contact_name TEXT, phone TEXT, email TEXT,
- monthly_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(monthly_amount >= 0), ugrahi_start_month DATE NOT NULL DEFAULT DATE '1900-01-01', active BOOLEAN NOT NULL DEFAULT TRUE,
+ monthly_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(monthly_amount >= 0), ugrahi_start_month DATE NOT NULL DEFAULT DATE '2026-11-01', active BOOLEAN NOT NULL DEFAULT TRUE,
  notes TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-ALTER TABLE families ADD COLUMN IF NOT EXISTS ugrahi_start_month DATE NOT NULL DEFAULT DATE '1900-01-01';
+ALTER TABLE families ADD COLUMN IF NOT EXISTS ugrahi_start_month DATE NOT NULL DEFAULT DATE '2026-11-01';
+ALTER TABLE families ALTER COLUMN ugrahi_start_month SET DEFAULT DATE '2026-11-01';
+UPDATE families SET ugrahi_start_month=DATE '2026-11-01' WHERE ugrahi_start_month=DATE '1900-01-01';
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_family_id_fkey;
 ALTER TABLE users ADD CONSTRAINT users_family_id_fkey FOREIGN KEY(family_id) REFERENCES families(id) ON DELETE SET NULL;
 CREATE TABLE IF NOT EXISTS collection_periods (

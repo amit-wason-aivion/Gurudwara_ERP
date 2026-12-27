@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from './Extra.jsx';
+import SearchableFamilySelect from './SearchableFamilySelect.jsx';
 
 const roles = { admin: 'Administrator', pradhan: 'Pradhan', treasurer: 'Treasurer', granthi: 'Granthi', member: 'Member' };
 const emptyForm = { name: '', email: '', password: '', role: 'member', family_id: '' };
@@ -44,7 +45,7 @@ export default function UserManagement({ rows = [], submit, families = [] }) {
         <label>Full name<input required value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
         <label>Email<input required type="email" value={form.email} onChange={event => setForm({ ...form, email: event.target.value })} /></label>
         <label>Role<select value={form.role} onChange={event => setForm({ ...form, role: event.target.value })}>{Object.entries(roles).map(([key, label]) => <option value={key} key={key}>{label}</option>)}</select></label>
-        <label>Family<select value={form.family_id} onChange={event => setForm({ ...form, family_id: event.target.value })}><option value="">Not linked</option>{families.map(family => <option value={family.id} key={family.id}>{family.name}</option>)}</select></label>
+        <label>Family<SearchableFamilySelect families={families} value={form.family_id} onChange={family_id => setForm({ ...form, family_id })} emptyLabel="Not linked" /></label>
         <label className="span-two">{editing ? 'Reset password (optional)' : 'Temporary password'} <small className="optional">{editing ? 'Leave blank to keep the current password' : 'At least 12 characters'}</small><input required={!editing} minLength="12" type="password" autoComplete="new-password" value={form.password} onChange={event => setForm({ ...form, password: event.target.value })} /></label>
         <div className="form-actions span-two"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary">{editing ? 'Save changes' : 'Create account'}</button></div>
       </form>

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import './paymentHistory.css';
+import SearchableFamilySelect from './SearchableFamilySelect.jsx';
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value || 0));
 const methods = ['cash', 'bank transfer', 'UPI', 'cheque', 'other'];
@@ -26,7 +27,7 @@ export default function PaymentHistory({ api, user }) {
   return <>
     <div className="filter-bar payment-history-filters">
       <label>Month <input type="month" value={filters.month} onChange={e => update('month', e.target.value)} /></label>
-      <label>Family <select value={filters.family} onChange={e => update('family', e.target.value)}><option value="">All families</option>{families.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+      <label>Family <SearchableFamilySelect families={families} value={filters.family} onChange={value => update('family', value)} emptyLabel="All families" /></label>
       <label>Status <select value={filters.status} onChange={e => update('status', e.target.value)}><option value="">All statuses</option>{statuses.map(s => <option key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</option>)}</select></label>
       <label>Payment method <select value={filters.method} onChange={e => update('method', e.target.value)}><option value="">All methods</option>{methods.map(m => <option key={m} value={m}>{m}</option>)}</select></label>
       {!['member', 'granthi'].includes(user.role) && <label>Recorded by <select value={filters.user} onChange={e => update('user', e.target.value)}><option value="">All users</option>{users.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label>}

@@ -53,6 +53,14 @@
 .app-shell .filter-bar > label{font-size:11px!important}
 @media(max-width:700px){.app-shell .filter-bar > label{font-size:11px!important}}
 .app-shell .sidebar .brand small{font-size:12px}
+.app-shell .table-wrap td>b{font-size:18px}
+.app-shell .table-wrap td>.sub-cell{font-size:13px}
+@media(max-width:700px){.app-shell .table-wrap td>b{font-size:16px}.app-shell .table-wrap td>.sub-cell{font-size:12px}}
+.family-month-grid{grid-auto-rows:minmax(140px,auto)}
+.family-month-card{height:auto;min-height:140px;overflow:visible}
+.family-month-card small{display:block;-webkit-box-orient:initial;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:900px){.family-month-grid{grid-auto-rows:minmax(148px,auto)}.family-month-card{height:auto;min-height:148px}}
+@media(max-width:420px){.family-month-grid{grid-auto-rows:minmax(148px,auto)}.family-month-card{height:auto;min-height:148px}}
 .app-shell,.public-collections-page{font-size:16px}
 .app-shell :is(p,label,small,th,td,button,input,select,textarea,.eyebrow,.crumb,.role-pill,.count-pill,.toolbar-title,.toolbar-hint,.sub-cell,.status,.audit-details,.audit-record-id,.family-calendar-family,.family-month-name,.family-month-status,.family-search-clear,.public-readonly-badge,.public-month-picker,.public-table-toolbar h2,.public-table-toolbar p,.public-status-filter,.public-search,.public-recording-note,.public-privacy-note,.public-view-link),
 .public-collections-page :is(p,label,small,th,td,button,input,select,textarea,.eyebrow,.public-readonly-badge,.public-month-picker,.public-table-toolbar h2,.public-table-toolbar p,.public-status-filter,.public-search,.public-recording-note,.public-privacy-note,.status){font-size:max(14px,1em)}
@@ -215,3 +223,21 @@
 .public-collections-table th{font-size:11px}.public-collections-table td{height:54px;font-size:14px}.public-collections-table .status{font-size:12px;padding:5px 9px}
 .public-recording-note,.public-privacy-note{font-size:12px}
 @media(max-width:700px){.public-table-filters{align-items:stretch;flex-direction:column}.public-status-filter,.public-search{width:100%;min-width:0}.public-status-filter select,.public-search input{height:42px}.public-collections-table th{font-size:10px}.public-collections-table td{font-size:12px;height:48px}}
+.family-calendar .family-month-grid{grid-auto-rows:minmax(180px,auto)}
+.family-calendar .family-month-card{height:auto!important;min-height:180px;overflow:visible}
+.family-calendar .family-month-card small{display:block!important;-webkit-box-orient:initial;-webkit-line-clamp:unset;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+.filter-bar .collection-family-search{min-width:220px;flex:1}
+.filter-bar .collection-family-search input{height:40px;min-width:0;width:100%;border:1px solid #dfe6e1;border-radius:6px;background:#fff;padding:0 11px;color:#405147}
+@media(max-width:700px){.filter-bar .collection-family-search{width:100%;min-width:0}}
+.handover-payment-selection{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.handover-payment-selection .subheading{margin:19px 0 8px}
+@media(max-width:420px){.handover-payment-selection{align-items:flex-start;flex-direction:column;gap:0}.handover-payment-selection .text-btn{padding:4px 0 8px}}
+.searchable-family-picker{position:relative;min-width:0;width:100%}
+.searchable-family-picker input{width:100%;height:40px;min-width:0;border:1px solid #dfe6e1;border-radius:7px;background:#fff;color:#34483c;padding:0 11px;font:inherit}
+.searchable-family-picker input:focus{outline:0;border-color:#75a187;box-shadow:0 0 0 3px #e9f2ed}
+.filter-bar .searchable-family-picker input,.payment-history-filters .searchable-family-picker input{height:32px;border-radius:6px;padding:0 9px}
+.family-calendar-family .searchable-family-picker input{min-height:42px;padding:9px 12px}
+.searchable-family-picker .family-options{max-height:min(320px,50vh)}
+.family-calendar{position:relative;z-index:4;overflow:visible}
+.family-calendar-toolbar{position:relative;z-index:5}
+.family-calendar-family .searchable-family-picker:focus-within{z-index:6}

@@ -40,7 +40,8 @@ export default function PublicCollections() {
   const visibleRows = useMemo(() => rows.filter(row => {
     const matchesName = row.family_name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
     const status = notRecorded ? 'not-recorded' : String(row.status || '').toLocaleLowerCase().replaceAll(' ', '-');
-    return matchesName && (statusFilter === 'all' || status === statusFilter);
+    const matchesStatus = statusFilter === 'all' || status === statusFilter || (statusFilter === 'partial' && status === 'partially-paid');
+    return matchesName && matchesStatus;
   }), [rows, search, statusFilter, notRecorded]);
   const monthLabel = new Date(`${month}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
 
