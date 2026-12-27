@@ -44,12 +44,24 @@ export default function FamilyCalendar({ api }) {
   const totals = useMemo(() => monthly.reduce((sum, item) => sum + Number(item.amount_received || 0), 0), [monthly]);
   const calendar = useMemo(() => new Map(monthly.map(item => [Number(item.month_number), item])), [monthly]);
   const selectedFamily = families.find(item => item.id === familyId);
+  const selectedFamilyIndex = families.findIndex(item => String(item.id) === String(familyId));
+  const moveFamily = direction => {
+    if (!families.length) return;
+    const nextIndex = selectedFamilyIndex < 0
+      ? (direction > 0 ? 0 : families.length - 1)
+      : (selectedFamilyIndex + direction + families.length) % families.length;
+    setFamilyId(families[nextIndex].id);
+  };
   const familyStartMonth = monthKey(selectedFamily?.ugrahi_start_month);
 
   return <section className="family-calendar panel">
     <div className="family-calendar-toolbar">
       <label className="family-calendar-family">Family
-        <SearchableFamilySelect families={families} value={familyId} onChange={setFamilyId} emptyLabel={loadingFamilies ? 'Loading families…' : families.length ? 'Select a family' : 'No families available'} disabled={loadingFamilies || !families.length} />
+        <div className="family-select-navigation">
+          <button type="button" className="secondary family-step" aria-label="Previous family" title="Previous family" disabled={loadingFamilies || !families.length} onClick={() => moveFamily(-1)}>‹</button>
+          <SearchableFamilySelect families={families} value={familyId} onChange={setFamilyId} emptyLabel={loadingFamilies ? 'Loading families…' : families.length ? 'Select a family' : 'No families available'} disabled={loadingFamilies || !families.length} />
+          <button type="button" className="secondary family-step" aria-label="Next family" title="Next family" disabled={loadingFamilies || !families.length} onClick={() => moveFamily(1)}>›</button>
+        </div>
       </label>
       <div className="calendar-year">
         <button className="secondary" aria-label="Previous year" onClick={() => setYear(value => value - 1)}>‹</button>

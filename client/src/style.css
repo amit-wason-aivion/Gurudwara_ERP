@@ -241,3 +241,30 @@
 .family-calendar{position:relative;z-index:4;overflow:visible}
 .family-calendar-toolbar{position:relative;z-index:5}
 .family-calendar-family .searchable-family-picker:focus-within{z-index:6}
+.family-select-navigation{display:flex;align-items:center;gap:8px;width:min(460px,100%)}
+.family-select-navigation .searchable-family-picker{flex:1;min-width:0}
+.family-step{height:42px;min-width:42px;padding:0;font-size:20px;line-height:1}
+@media(max-width:700px){.family-select-navigation{width:100%}.family-step{height:40px;min-width:40px}}
+.collections-admin-wrap{overflow-x:hidden}
+.collections-admin-table{width:100%;table-layout:fixed;white-space:normal}
+.collections-admin-table .ca-family{width:27%}
+.collections-admin-table .ca-expected,.collections-admin-table .ca-received,.collections-admin-table .ca-balance{width:9.5%}
+.collections-admin-table .ca-date{width:13%}
+.collections-admin-table .ca-collector{width:13%}
+.collections-admin-table .ca-status{width:12%}
+.collections-admin-table .ca-actions{width:6.5%}
+.collections-admin-table th,.collections-admin-table td{padding-left:9px;padding-right:9px}
+.collections-admin-table .ca-family-cell b{display:block;white-space:normal;overflow-wrap:anywhere}
+.collections-admin-table .ca-family-meta{display:none}
+.collections-admin-table td:nth-child(2),.collections-admin-table td:nth-child(3),.collections-admin-table td:nth-child(4){white-space:nowrap}
+.collections-admin-table td:nth-child(5),.collections-admin-table td:nth-child(6){white-space:normal;overflow-wrap:anywhere}
+.collections-admin-table .ca-action-buttons{white-space:nowrap;text-align:right}
+.row-icon-btn{width:30px;height:30px;display:inline-grid;place-items:center;padding:0;margin-left:4px;border:1px solid #dce7df;border-radius:7px;background:#f8fbf8;color:#286247;font-size:18px;line-height:1}
+.row-icon-btn:hover{background:#e9f2ed;border-color:#a9c6b2;color:#173e2a}
+.row-icon-btn:focus-visible{outline:2px solid #75a187;outline-offset:2px}
+@media(max-width:700px){.collections-admin-table .ca-family{width:30%}.collections-admin-table .ca-expected,.collections-admin-table .ca-received,.collections-admin-table .ca-balance{width:15%}.collections-admin-table .ca-date,.collections-admin-table .ca-collector{display:none}.collections-admin-table .ca-status{width:14%}.collections-admin-table .ca-actions{width:11%}.collections-admin-table th:nth-child(5),.collections-admin-table td:nth-child(5),.collections-admin-table th:nth-child(6),.collections-admin-table td:nth-child(6){display:none}.collections-admin-table .ca-family-meta{display:block;font-size:10px;white-space:normal;line-height:1.4;margin-top:3px}.collections-admin-table .ca-action-buttons{padding-left:2px;padding-right:4px}.row-icon-btn{width:27px;height:28px;margin-left:2px;font-size:16px}}
+.family-month-card.paid{background:linear-gradient(145deg,#edf7f0 0%,#f8fbf8 100%);border-color:#b9ddc4;box-shadow:inset 0 3px #4e9565}
+.family-month-card.partial{background:linear-gradient(145deg,#fff7e8 0%,#fffaf2 100%);border-color:#efd7a4;box-shadow:inset 0 3px #c59638}
+.family-month-card.unpaid{background:linear-gradient(145deg,#fff1ef 0%,#fff8f6 100%);border-color:#efc4bd;box-shadow:inset 0 3px #be5a4d}
+.family-month-card.not-recorded{background:linear-gradient(145deg,#f0f3f5 0%,#f8f9fa 100%);border-color:#d4dde1;box-shadow:inset 0 3px #81939b}
+.family-month-card.not-started{background:linear-gradient(145deg,#eef4fb 0%,#f8faff 100%);border-color:#d1ddeb;box-shadow:inset 0 3px #7694bd}
