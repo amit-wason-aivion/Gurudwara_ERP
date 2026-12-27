@@ -268,3 +268,4 @@
 .family-month-card.unpaid{background:linear-gradient(145deg,#fff1ef 0%,#fff8f6 100%);border-color:#efc4bd;box-shadow:inset 0 3px #be5a4d}
 .family-month-card.not-recorded{background:linear-gradient(145deg,#f0f3f5 0%,#f8f9fa 100%);border-color:#d4dde1;box-shadow:inset 0 3px #81939b}
 .family-month-card.not-started{background:linear-gradient(145deg,#eef4fb 0%,#f8faff 100%);border-color:#d1ddeb;box-shadow:inset 0 3px #7694bd}
+@media(max-width:700px){.public-collections-table{white-space:normal}.public-collections-table tbody,.public-collections-table tr,.public-collections-table td:first-child{min-width:0}.public-collections-table tr{width:100%}.public-collections-table td:first-child{align-items:stretch}.public-collections-table td:first-child b{display:block;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}}
