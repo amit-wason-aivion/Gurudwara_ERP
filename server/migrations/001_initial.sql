@@ -6,9 +6,10 @@ CREATE TABLE IF NOT EXISTS users (
 );
 CREATE TABLE IF NOT EXISTS families (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, contact_name TEXT, phone TEXT, email TEXT,
- monthly_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(monthly_amount >= 0), active BOOLEAN NOT NULL DEFAULT TRUE,
+ monthly_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(monthly_amount >= 0), ugrahi_start_month DATE NOT NULL DEFAULT DATE '1900-01-01', active BOOLEAN NOT NULL DEFAULT TRUE,
  notes TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE families ADD COLUMN IF NOT EXISTS ugrahi_start_month DATE NOT NULL DEFAULT DATE '1900-01-01';
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_family_id_fkey;
 ALTER TABLE users ADD CONSTRAINT users_family_id_fkey FOREIGN KEY(family_id) REFERENCES families(id) ON DELETE SET NULL;
 CREATE TABLE IF NOT EXISTS collection_periods (
@@ -28,6 +29,12 @@ CREATE TABLE IF NOT EXISTS payments (
  collected_by UUID NOT NULL REFERENCES users(id), status TEXT NOT NULL DEFAULT 'collected' CHECK(status IN ('collected','handed_over','verified','reversed')),
  reversed_at TIMESTAMPTZ, reversal_reason TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS payment_allocations (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(), payment_id UUID NOT NULL REFERENCES payments(id) ON DELETE CASCADE,
+ obligation_id UUID NOT NULL REFERENCES obligations(id), amount NUMERIC(12,2) NOT NULL CHECK(amount > 0),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT now(), UNIQUE(payment_id,obligation_id)
+);
+CREATE INDEX IF NOT EXISTS payment_allocations_obligation_idx ON payment_allocations(obligation_id);
 CREATE TABLE IF NOT EXISTS handovers (
  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), reference TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'submitted' CHECK(status IN ('submitted','accepted','disputed')),
  total_amount NUMERIC(12,2) NOT NULL, payment_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(payment_amount >= 0), expense_amount NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK(expense_amount >= 0), note TEXT, discrepancy_reason TEXT,

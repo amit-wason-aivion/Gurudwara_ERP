@@ -24,12 +24,12 @@ export default function CollectedPayments({ payments = [], user, submit, onChang
 
   return <>
     <div className="table-wrap"><table>
-      <thead><tr><th>Family</th><th>Received</th><th>Date</th><th>Method</th>{!member && <th>Collector</th>}{member && <th>Status</th>}{['admin', 'granthi'].includes(user.role) && <th>Actions</th>}</tr></thead>
+      <thead><tr><th>Family</th>{!member && <th>Collection month</th>}<th>Received</th><th>Date received</th><th>Method</th>{!member && <th>Collector</th>}{member && <th>Status</th>}{['admin', 'granthi'].includes(user.role) && <th>Actions</th>}</tr></thead>
       <tbody>{payments.map(row => <tr key={row.id}>
-        <td>{row.family_name}</td><td>{money(row.amount)}</td><td>{new Date(row.paid_at).toLocaleDateString()}</td><td>{row.method}</td>
+        <td>{row.family_name}</td>{!member && <td>{new Date(`${String(row.month).slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })}</td>}<td>{money(row.amount)}</td><td>{new Date(row.paid_at).toLocaleDateString()}</td><td>{row.method}</td>
         {!member && <td>{row.collected_by_name}</td>}{member && <td>{row.status}</td>}
         {['admin', 'granthi'].includes(user.role) && <td><button className="text-btn" onClick={() => { setEditing(row); setAmount(String(row.amount)); }}>Edit amount</button>{user.role === 'admin' && <> · <button className="text-btn" onClick={() => { setPayment(row); setReason(''); }}>Reverse</button></>}</td>}
-      </tr>)}{!payments.length && <tr><td colSpan={member ? 5 : 6} className="empty">{member ? 'No family payments recorded for this month.' : 'No payments are waiting for handover.'}</td></tr>}</tbody>
+      </tr>)}{!payments.length && <tr><td colSpan={member ? 5 : 7} className="empty">{member ? 'No family payments recorded for this month.' : 'No payments are waiting for handover.'}</td></tr>}</tbody>
     </table></div>
     {editing && <Modal title={`Edit payment for ${editing.family_name}`} onClose={() => setEditing(null)}>
       <p className="form-intro">Change the amount received. Only payments that have not been handed over can be edited.</p>

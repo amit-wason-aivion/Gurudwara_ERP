@@ -28,6 +28,7 @@ export async function seedDefaults() {
   await query(`UPDATE role_settings SET dashboard=$1 WHERE role='granthi' AND dashboard='["collections","my_handovers"]'::jsonb`, [JSON.stringify(roles.granthi.dashboard)]);
   await query(`UPDATE role_settings SET dashboard=$1 WHERE role='member' AND dashboard='["my_family"]'::jsonb`, [JSON.stringify(roles.member.dashboard)]);
   await query(`INSERT INTO app_settings(key,value) VALUES('collection',$1) ON CONFLICT(key) DO NOTHING`, [JSON.stringify({ sangrandDay: 1, timezone: process.env.APP_TIMEZONE || 'Asia/Kolkata' })]);
+  await query(`UPDATE app_settings SET value=jsonb_set(value,'{trackingStartMonth}','"2026-11"'::jsonb,true) WHERE key='collection' AND NOT (value ? 'trackingStartMonth')`);
 }
 
 export async function seedDemo() {

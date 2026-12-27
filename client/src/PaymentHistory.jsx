@@ -34,7 +34,7 @@ export default function PaymentHistory({ api, user }) {
     {error && <div className="alert error">{error}</div>}
     <section className="panel payment-history-panel">
       <div className="panel-heading"><div><h3>Family payments received</h3><p>{result.total} payment records across all months</p></div></div>
-      <div className="table-wrap"><table><thead><tr><th>Family</th><th>Collection month</th><th>Date received</th><th>Amount</th><th>Method</th><th>Status</th>{!['member', 'granthi'].includes(user.role) && <th>Recorded by</th>}</tr></thead>
+      <div className="table-wrap"><table><thead><tr><th>Family</th><th>Received month</th><th>Date received</th><th>Amount received</th><th>Method</th><th>Status</th>{!['member', 'granthi'].includes(user.role) && <th>Recorded by</th>}</tr></thead>
         <tbody>{result.rows.map(row => <tr key={row.id}><td><b>{row.family_name}</b></td><td>{monthLabel(row.month)}</td><td>{new Date(row.paid_at).toLocaleDateString()}</td><td>{money(row.amount)}</td><td>{row.method}</td><td><span className={`status ${row.status === 'reversed' ? 'pending' : 'paid'}`}>{row.status.replaceAll('_', ' ')}</span></td>{!['member', 'granthi'].includes(user.role) && <td>{row.collected_by_name || '—'}</td>}</tr>)}
           {!result.rows.length && <tr><td colSpan={['member', 'granthi'].includes(user.role) ? 6 : 7} className="empty">No family payments match these filters.</td></tr>}
         </tbody></table></div>
